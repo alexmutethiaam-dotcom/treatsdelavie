@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treatsdelavie - Cake Booking</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #fce7f3 0%, #e9d5ff 50%, #dbeafe 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            width: 100%;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .logo {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        .brand-name {
+            font-size: 42px;
+            font-weight: 800;
+            background: linear-gradient(to right, #ec4899, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .tagline {
+            font-size: 18px;
+            color: #6b7280;
+            font-style: italic;
+        }
+        .links {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .link-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+        .link-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+        }
+        .customer-link {
+            background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+        }
+        .admin-link {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+        }
+        .link-card-inner {
+            display: block;
+            padding: 24px;
+            text-align: center;
+            color: white;
+            text-decoration: none;
+        }
+        .link-url {
+            font-size: 24px;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+        }
+        .footer {
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+            margin-top: 32px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🎂</div>
+            <h1 class="brand-name">Treatsdelavie</h1>
+            <p class="tagline">Uniquely Crafted Cakes and Treats</p>
+        </div>
+
+        <div class="links">
+            <a href="book.html" class="link-card customer-link">
+                <div class="link-card-inner">
+                    <div class="link-url">book.treatsdelavie.com</div>
+                </div>
+            </a>
+            
+            <a href="admin.html" class="link-card admin-link">
+                <div class="link-card-inner">
+                    <div class="link-url">admin.treatsdelavie.com</div>
+                </div>
+            </a>
+        </div>
+
+        <div class="footer">
+            ✨ Uniquely Crafted Cakes and Treats ✨
+        </div>
+    </div>
+</body>
+</html>

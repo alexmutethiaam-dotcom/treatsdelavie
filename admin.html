@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Treatsdelavie</title>
+    <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function AdminDashboard() {
+            const [bookings, setBookings] = useState([]);
+            const [loading, setLoading] = useState(true);
+            const [searchTerm, setSearchTerm] = useState('');
+            const [selectedBooking, setSelectedBooking] = useState(null);
+            const [isAuthenticated, setIsAuthenticated] = useState(false);
+            const [password, setPassword] = useState('');
+            const [passwordError, setPasswordError] = useState('');
+
+            // Set your admin password here
+            const ADMIN_PASSWORD = 'Elijah11122022';
+
+            useEffect(() => {
+                // Check if already authenticated in this session
+                const auth = sessionStorage.getItem('admin_authenticated');
+                if (auth === 'true') {
+                    setIsAuthenticated(true);
+                    loadBookings();
+                } else {
+                    setLoading(false);
+                }
+            }, []);
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                if (password === ADMIN_PASSWORD) {
+                    sessionStorage.setItem('admin_authenticated', 'true');
+                    setIsAuthenticated(true);
+                    setPasswordError('');
+                    loadBookings();
+                } else {
+                    setPasswordError('Incorrect password. Please try again.');
+                    setPassword('');
+                }
+            };
+
+            const handleLogout = () => {
+                sessionStorage.removeItem('admin_authenticated');
+                setIsAuthenticated(false);
+                setPassword('');
+            };
+
+            if (!isAuthenticated) {
+                return (
+                    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6 flex items-center justify-center">
+                        <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8">
+                            <div className="text-center mb-8">
+                                <span className="text-6xl mb-4 inline-block">🔐</span>
+                                <h1 className="text-3xl font-bold text-gray-800 mb-2">Admin Access</h1>
+                                <p className="text-gray-600">Enter password to view bookings</p>
+                            </div>
+                            <form onSubmit={handleLogin}>
+                                <div className="mb-6">
+                                    <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+                                    <input
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-purple-400 focus:outline-none"
+                                        placeholder="Enter admin password"
+                                        required
+                                    />
+                                    {passwordError && (
+                                        <p className="text-red-600 text-sm mt-2">{passwordError}</p>
+                                    )}
+                                </div>
+                                <button
+                                    type="submit"
+                                    className="w-full bg-gradient-to-r from-purple-500 to-pink-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-lg transition-all"
+                                >
+                                    Login
+                                </button>
+                                <a href="/" className="block text-center text-purple-600 text-sm mt-4">← Back to Home</a>
+                            </form>
+                        </div>
+                    </div>
+                );
+            }
+
+            const loadBookings = async () => {
+                setLoading(true);
+                try {
+                    const bookingsList = localStorage.getItem('bookings:all-ids');
+                    if (bookingsList) {
+                        const ids = JSON.parse(bookingsList);
+                        const loaded = [];
+                        for (const id of ids) {
+                            try {
+                                const booking = localStorage.getItem(`booking:${id}`);
+                                if (booking) loaded.push(JSON.parse(booking));
+                            } catch (err) {}
+                        }
+                        setBookings(loaded.sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt)));
+                    }
+                } catch (err) {
+                    setBookings([]);
+                }
+                setLoading(false);
+            };
+
+            const exportToCSV = () => {
+                if (bookings.length === 0) { alert('No bookings to export'); return; }
+                const headers = ['Booking ID', 'Customer Name', 'Email', 'Phone', 'Occasion', 'Cake Type', 'Flavor', 'Size', 'Servings', 'Delivery Date', 'Delivery Time', 'Status'];
+                const csvContent = [headers.join(','), ...bookings.map(b => [
+                    b.bookingId, `"${b.customerName}"`, b.email, b.phone, b.occasion, `"${b.cakeType}"`, `"${b.flavor}"`, b.size, b.servings, b.deliveryDate, b.deliveryTime, b.status
+                ].join(','))].join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `treatsdelavie-bookings-${new Date().toISOString().split('T')[0]}.csv`;
+                a.click();
+            };
+
+            const sendEmail = (booking) => {
+                const subject = `Booking Confirmation - ${booking.bookingId}`;
+                const body = `Dear ${booking.customerName},\n\nThank you for booking with Treats De La Vie!\n\nAt Treats De La Vie, we take so much pride and passion in producing the very best for you, to help celebrate every occasion in style.\n\nYour Booking Details:\nReference: ${booking.bookingId}\nCake/Treat Type: ${booking.cakeType}\nFlavor: ${booking.flavor}\nDelivery: ${booking.deliveryDate} at ${booking.deliveryTime}\n\nWe'll contact you shortly to confirm all details and finalize your order.\n\nWith love,\nTreats De La Vie Team\n\nContact: 07497728889\nEmail: treatsdelavie@yahoo.com\nAddress: Franklin Way`;
+                window.location.href = `mailto:${booking.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            };
+
+            const filteredBookings = bookings.filter(b => 
+                b.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                b.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                b.bookingId.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
+                    <div className="max-w-7xl mx-auto">
+                        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                            <div className="flex justify-between items-center flex-wrap gap-4">
+                                <div className="flex items-center gap-3">
+                                    <span className="text-4xl">🎂</span>
+                                    <h1 className="text-3xl font-bold text-gray-800">Treatsdelavie Admin</h1>
+                                </div>
+                                <div className="flex gap-3">
+                                    <a href="/" className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-lg font-semibold">Home</a>
+                                    <button onClick={handleLogout} className="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg font-semibold">Logout</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid md:grid-cols-3 gap-4 mb-6">
+                            <div className="bg-white rounded-xl shadow p-6">
+                                <p className="text-gray-600 text-sm font-semibold">Total Bookings</p>
+                                <p className="text-3xl font-bold text-pink-600">{bookings.length}</p>
+                            </div>
+                            <div className="bg-white rounded-xl shadow p-6">
+                                <p className="text-gray-600 text-sm font-semibold">Pending Review</p>
+                                <p className="text-3xl font-bold text-yellow-600">{bookings.filter(b => b.status === 'Pending Review').length}</p>
+                            </div>
+                            <div className="bg-white rounded-xl shadow p-6">
+                                <p className="text-gray-600 text-sm font-semibold">Completed</p>
+                                <p className="text-3xl font-bold text-green-600">{bookings.filter(b => b.status === 'Completed').length}</p>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                            <div className="flex gap-4 items-center flex-wrap">
+                                <input type="text" placeholder="Search bookings..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="flex-1 px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-pink-400 focus:outline-none" />
+                                <button onClick={loadBookings} className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold">Refresh</button>
+                                <button onClick={exportToCSV} className="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-semibold">Export CSV</button>
+                            </div>
+                        </div>
+
+                        {loading ? (
+                            <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
+                                <p className="text-gray-600">Loading bookings...</p>
+                            </div>
+                        ) : (
+                            <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+                                <div className="overflow-x-auto">
+                                    <table className="w-full">
+                                        <thead className="bg-gradient-to-r from-pink-500 to-purple-600 text-white">
+                                            <tr>
+                                                <th className="px-6 py-4 text-left font-semibold">Booking ID</th>
+                                                <th className="px-6 py-4 text-left font-semibold">Customer</th>
+                                                <th className="px-6 py-4 text-left font-semibold">Occasion</th>
+                                                <th className="px-6 py-4 text-left font-semibold">Cake Type</th>
+                                                <th className="px-6 py-4 text-left font-semibold">Delivery Date</th>
+                                                <th className="px-6 py-4 text-left font-semibold">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-200">
+                                            {filteredBookings.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan="6" className="px-6 py-12 text-center text-gray-500">
+                                                        {bookings.length === 0 ? 'No bookings yet. Share the booking form to start receiving orders!' : 'No bookings match your search.'}
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                filteredBookings.map(booking => (
+                                                    <tr key={booking.bookingId} className="hover:bg-gray-50">
+                                                        <td className="px-6 py-4 font-mono text-sm text-pink-600">{booking.bookingId}</td>
+                                                        <td className="px-6 py-4">
+                                                            <div className="font-semibold text-gray-800">{booking.customerName}</div>
+                                                            <div className="text-sm text-gray-600">{booking.email}</div>
+                                                        </td>
+                                                        <td className="px-6 py-4 text-gray-700">{booking.occasion}</td>
+                                                        <td className="px-6 py-4 text-gray-700">{booking.cakeType}</td>
+                                                        <td className="px-6 py-4 text-gray-700">{new Date(booking.deliveryDate).toLocaleDateString()}</td>
+                                                        <td className="px-6 py-4">
+                                                            <div className="flex gap-2">
+                                                                <button onClick={() => setSelectedBooking(booking)} className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-semibold">View</button>
+                                                                <button onClick={() => sendEmail(booking)} className="bg-purple-500 hover:bg-purple-600 text-white px-3 py-1 rounded-lg text-sm font-semibold">📧 Email</button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
+
+                        {selectedBooking && (
+                            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-6 z-50" onClick={() => setSelectedBooking(null)}>
+                                <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+                                    <div className="sticky top-0 bg-gradient-to-r from-pink-500 to-purple-600 text-white p-6 rounded-t-2xl flex justify-between items-center">
+                                        <h2 className="text-2xl font-bold">Booking Details</h2>
+                                        <button onClick={() => setSelectedBooking(null)} className="text-white text-2xl">×</button>
+                                    </div>
+                                    <div className="p-6 space-y-6">
+                                        <div className="grid md:grid-cols-2 gap-6">
+                                            <div>
+                                                <p className="text-sm text-gray-600 font-semibold mb-1">Booking Reference</p>
+                                                <p className="text-lg font-mono text-pink-600">{selectedBooking.bookingId}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-sm text-gray-600 font-semibold mb-1">Submitted</p>
+                                                <p className="text-lg">{new Date(selectedBooking.submittedAt).toLocaleString()}</p>
+                                            </div>
+                                        </div>
+                                        <div className="border-t pt-6">
+                                            <h3 className="text-xl font-bold text-gray-800 mb-4">Customer Information</h3>
+                                            <div className="grid md:grid-cols-2 gap-4">
+                                                <div>
+                                                    <p className="text-sm text-gray-600 font-semibold">Name</p>
+                                                    <p className="text-lg">{selectedBooking.customerName}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-gray-600 font-semibold">Email</p>
+                                                    <p className="text-lg">{selectedBooking.email}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-gray-600 font-semibold">Phone</p>
+                                                    <p className="text-lg">{selectedBooking.phone}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-gray-600 font-semibold">Occasion</p>
+                                                    <p className="text-lg">{selectedBooking.occasion}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="border-t pt-6">
+                                            <h3 className="text-xl font-bold text-gray-800 mb-4">Cake Specifications</h3>
+                                            <div className="grid md:grid-cols-2 gap-4">
+                                                <div>
+                                                    <p className="text-sm text-gray-600 font-semibold">Type</p>
+                                                    <p className="text-lg">{selectedBooking.cakeType}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-gray-600 font-semibold">Flavor</p>
+                                                    <p className="text-lg">{selectedBooking.flavor}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-gray-600 font-semibold">Size</p>
+                                                    <p className="text-lg">{selectedBooking.size} inches</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-gray-600 font-semibold">Servings</p>
+                                                    <p className="text-lg">{selectedBooking.servings}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {selectedBooking.specialRequests && (
+                                            <div className="border-t pt-6">
+                                                <h3 className="text-xl font-bold text-gray-800 mb-4">Special Requests</h3>
+                                                <div className="bg-purple-50 rounded-xl p-4">
+                                                    <p className="text-gray-700 whitespace-pre-wrap">{selectedBooking.specialRequests}</p>
+                                                </div>
+                                            </div>
+                                        )}
+                                        <div className="border-t pt-6">
+                                            <button onClick={() => sendEmail(selectedBooking)} className="w-full bg-purple-500 hover:bg-purple-600 text-white px-6 py-3 rounded-lg font-semibold">Send Confirmation Email</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<AdminDashboard />, document.getElementById('root'));
+    </script>
+</body>
+</html>
